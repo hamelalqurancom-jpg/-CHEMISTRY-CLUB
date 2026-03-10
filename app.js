@@ -6345,7 +6345,7 @@ async function checkAppPassword(val) {
     // Try to fetch latest passwords from cloud first
     await fetchPasswordsFromFirebase();
     
-    const correct = (db._settings.globalPasswords && db._settings.globalPasswords.main) || '2446';
+    const correct = (db._settings.globalPasswords && db._settings.globalPasswords.main) || '1234';
     if (val === correct) {
         const passwordScreen = document.getElementById('password-screen');
         const loadingScreen = document.getElementById('loading-screen');
@@ -6904,7 +6904,7 @@ function openPasswordManagement() {
     // 1. Ensure settings has the passwords object
     if (!db._settings.globalPasswords) {
         db._settings.globalPasswords = {
-            main: '2446',
+            main: '1234',
             finance: '4321',
             unlockPayment: '100qwe',
             endSubscription: '01000'
@@ -6924,7 +6924,7 @@ function openPasswordManagement() {
     }
 
     const container = document.getElementById('password-management-list');
-    const passwords = db._settings.globalPasswords || { main: '2446', finance: '4321', unlockPayment: '100qwe', endSubscription: '01000' };
+    const passwords = db._settings.globalPasswords || { main: '1234', finance: '4321', unlockPayment: '100qwe', endSubscription: '01000' };
     
     let html = `
         <div style="background: #fff8f8; border: 1px solid #fee2e2; padding: 1.5rem; border-radius: 20px; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm);">
@@ -6989,7 +6989,7 @@ async function verifyOldPassword() {
     } else {
         correctPass = (db._settings.globalPasswords && db._settings.globalPasswords[activePasswordToEdit]) || '';
         if (!correctPass) {
-            const defaults = { main: '2446', finance: '4321', unlockPayment: '100qwe', endSubscription: '01000' };
+            const defaults = { main: '1234', finance: '4321', unlockPayment: '100qwe', endSubscription: '01000' };
             correctPass = defaults[activePasswordToEdit];
         }
     }
@@ -7015,7 +7015,7 @@ function updateToNewPassword() {
             db.save('staff');
         }
     } else {
-        if (!db._settings.globalPasswords) db._settings.globalPasswords = { main: '2446', finance: '4321', unlockPayment: '100qwe', endSubscription: '01000' };
+        if (!db._settings.globalPasswords) db._settings.globalPasswords = { main: '1234', finance: '4321', unlockPayment: '100qwe', endSubscription: '01000' };
         db._settings.globalPasswords[activePasswordToEdit] = newVal;
         db.save();
     }
