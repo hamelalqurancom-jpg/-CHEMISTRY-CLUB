@@ -95,10 +95,34 @@ async function syncWithFirebase(table, data) {
     if (window.firebaseDB && window.firestoreUtils) {
         const { doc, setDoc } = window.firestoreUtils;
         try {
-            await setDoc(doc(window.firebaseDB, "appData", table), { data, timestamp: Date.now() });
+            // Special handling for settings as it's an object, not an array of objects with IDs
+            if (table === 'settings') {
+                await setDoc(doc(window.firebaseDB, "appData", "settings"), { ...data, timestamp: Date.now() });
+            } else {
+                await setDoc(doc(window.firebaseDB, "appData", table), { data, timestamp: Date.now() });
+            }
             console.log(`Synced ${table} with Firebase`);
         } catch (e) {
             console.error(`Firebase sync failed for ${table}:`, e);
+        }
+    }
+}
+
+async function fetchPasswordsFromFirebase() {
+    if (window.firebaseDB && window.firestoreUtils) {
+        const { doc, getDoc } = window.firestoreUtils;
+        try {
+            const docRef = doc(window.firebaseDB, "appData", "settings");
+            const docSnap = await getDoc(docRef);
+            if (docSnap.exists()) {
+                const cloudSettings = docSnap.data();
+                if (cloudSettings.globalPasswords) {
+                    db._settings.globalPasswords = cloudSettings.globalPasswords;
+                    console.log("Passwords synced from Firebase Cloud");
+                }
+            }
+        } catch (e) {
+            console.error("Failed to fetch passwords from Firebase:", e);
         }
     }
 }
@@ -405,6 +429,12 @@ const db = {
         } else {
             const tables = ['students', 'attendance', 'exams', 'scores', 'expenses', 'handouts', 'studentHandouts', 'materials', 'quizzes', 'rewards', 'payments', 'waQueue', 'groups', 'cycles', 'absenceSessions', 'dailyTreasuryArchives', 'staff', 'shifts'];
             tables.forEach(t => syncWithFirebase(t, this[t]));
+            syncWithFirebase('settings', this._settings);
+        }
+        
+        // Always sync settings if we are updating passwords
+        if (modifiedTable === null || modifiedTable === 'settings') {
+             syncWithFirebase('settings', this._settings);
         }
     }
 };
@@ -6311,7 +6341,10 @@ function toggleMobileSidebar() {
 }
 
 // 2. Splash Screen Sequencer
-function checkAppPassword(val) {
+async function checkAppPassword(val) {
+    // Try to fetch latest passwords from cloud first
+    await fetchPasswordsFromFirebase();
+    
     const correct = (db._settings.globalPasswords && db._settings.globalPasswords.main) || '2446';
     if (val === correct) {
         const passwordScreen = document.getElementById('password-screen');
@@ -6940,9 +6973,12 @@ function startEditPassword(key, label) {
     toggleModal('edit-password-modal', true);
 }
 
-function verifyOldPassword() {
+async function verifyOldPassword() {
     const input = document.getElementById('old-password-input').value.trim();
     if (!input) return showNotification('يرجى إدخال كلمة المرور الحالية', 'warning');
+    
+    // Refresh cloud passwords before verification
+    await fetchPasswordsFromFirebase();
     
     let correctPass = '';
 
@@ -6992,10 +7028,12 @@ function updateToNewPassword() {
 // --- Initialization ---
 window.addEventListener('DOMContentLoaded', () => {
     applyLanguage();
-    // Re-check for Firebase initialization
+    
+    // Re-check for Firebase initialization and fetch passwords
     setTimeout(() => {
         if (window.firebaseDB) {
-            console.log("Firebase detected in app.js");
+            console.log("Firebase detected in app.js - Syncing Cloud Data...");
+            fetchPasswordsFromFirebase();
         }
-    }, 2000);
+    }, 1500);
 });

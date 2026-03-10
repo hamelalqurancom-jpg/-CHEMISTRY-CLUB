@@ -2882,7 +2882,7 @@
         <script type="module">
             import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
             import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics.js";
-            import { getFirestore, collection, addDoc, getDocs, doc, setDoc, query, where, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+            import { getFirestore, collection, addDoc, getDocs, getDoc, doc, setDoc, query, where, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
             const firebaseConfig = {
               apiKey: "AIzaSyDIT0tkxLlYkEidEtwTHvZimvQuVM-gDyw",
@@ -2900,7 +2900,7 @@
 
             // Expose to window for app.js to use
             window.firebaseDB = dbFirestore;
-            window.firestoreUtils = { collection, addDoc, getDocs, doc, setDoc, query, where, deleteDoc };
+            window.firestoreUtils = { collection, addDoc, getDocs, getDoc, doc, setDoc, query, where, deleteDoc };
             
             console.log("Firebase initialized successfully");
         </script>
