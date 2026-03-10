@@ -1,0 +1,11 @@
+{
+  "name": "al-amin-erp",
+  "version": "1.0.0",
+  "description": "نظام الأمين لإدارة الدروس الخصوصية (لغة عربية)",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx -y serve ."
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}
