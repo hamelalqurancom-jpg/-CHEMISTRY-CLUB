@@ -147,7 +147,7 @@
                     <a href="#" class="nav-link" onclick="showSection('attendance', this)">
                         <i class="fas fa-qrcode"></i>
                         <span data-i18n="attendance">الحضور والمسح</span>
-                    </a>
+                    </a>  
                 </li>
                 <li class="nav-item">
                     <a href="#" class="nav-link" id="nav-groups" onclick="showSection('groups', this)">
@@ -2217,7 +2217,7 @@
             <div id="report-printable-area" class="report-print-area">
                 <div class="report-header">
                     <h1 style="color: var(--primary); margin-bottom: 0.5rem;">تقرير الأداء الشهري</h1>
-                    <h3 id="report-teacher-name">المدرس: أ/ أمين الغازي</h3>
+                    <h3 id="report-teacher-name">المدرس: أ/ محمد مصطفى</h3>
                     <p id="report-date-range">للفترة: فبراير 2026</p>
                 </div>
 
@@ -2631,7 +2631,7 @@
                 </div>
                 <h1
                     style="font-size: 4rem; margin-bottom: 1rem; font-family: 'Outfit', sans-serif; letter-spacing: -1px; font-weight: 800;">
-                    الأمين <span style="color: var(--primary-light);">في اللغة العربية</span></h1>
+                    CHEMISTRY CLUB <span style="color: var(--primary-light);">نادي الكيمياء</span></h1>
                 <p
                     style="font-size: 1.4rem; opacity: 0.8; font-weight: 300; max-width: 600px; margin: 0 auto; line-height: 1.6;">
                     بوابتك الذكية لإدارة العملية التعليمية بأحدث تقنيات العصر الحديث</p>
@@ -2785,7 +2785,7 @@
                         </div>
 
                         <p style="font-size: 1.8rem; margin-bottom: 2.5rem; font-weight: 400;">يَسُر إدارة <strong
-                                style="color:var(--primary); font-size: 2rem;">الأمين في اللغة العربية</strong> أن
+                                style="color:var(--primary); font-size: 2rem;">CHEMISTRY CLUB</strong> أن
                             تمنح
                             هذه
                             الشهادة لـ:</p>
@@ -2882,7 +2882,7 @@
         <script type="module">
             import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
             import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics.js";
-            import { getFirestore, collection, addDoc, getDocs, getDoc, doc, setDoc, query, where, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+            import { getFirestore, collection, addDoc, getDocs, getDoc, doc, setDoc, query, where, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
             const firebaseConfig = {
               apiKey: "AIzaSyDIT0tkxLlYkEidEtwTHvZimvQuVM-gDyw",
@@ -2900,7 +2900,7 @@
 
             // Expose to window for app.js to use
             window.firebaseDB = dbFirestore;
-            window.firestoreUtils = { collection, addDoc, getDocs, getDoc, doc, setDoc, query, where, deleteDoc };
+            window.firestoreUtils = { collection, addDoc, getDocs, getDoc, doc, setDoc, query, where, deleteDoc, onSnapshot };
             
             console.log("Firebase initialized successfully");
         </script>

@@ -89,22 +89,77 @@ function applyLanguage() {
 // --- Database & Persistence ---
 let currentGrade = localStorage.getItem('edu_active_grade') || null;
 let currentGroupId = localStorage.getItem('edu_active_group') || null;
+let isSyncingFromCloud = false;
 
 // Firebase Integration Hooks
 async function syncWithFirebase(table, data) {
+    if (isSyncingFromCloud) return; // Prevent loop
     if (window.firebaseDB && window.firestoreUtils) {
         const { doc, setDoc } = window.firestoreUtils;
         try {
-            // Special handling for settings as it's an object, not an array of objects with IDs
+            const timestamp = Date.now();
             if (table === 'settings') {
-                await setDoc(doc(window.firebaseDB, "appData", "settings"), { ...data, timestamp: Date.now() });
+                await setDoc(doc(window.firebaseDB, "appData", "settings"), { ...data, timestamp });
+            } else if (table === 'gradesList') {
+                await setDoc(doc(window.firebaseDB, "appData", "gradesList"), { data, timestamp });
             } else {
-                await setDoc(doc(window.firebaseDB, "appData", table), { data, timestamp: Date.now() });
+                await setDoc(doc(window.firebaseDB, "appData", table), { data, timestamp });
             }
+            localStorage.setItem(`sync_ts_${table}`, timestamp);
             console.log(`Synced ${table} with Firebase`);
         } catch (e) {
             console.error(`Firebase sync failed for ${table}:`, e);
         }
+    }
+}
+
+function setupRealtimeFirebaseSync() {
+    if (window.firebaseDB && window.firestoreUtils) {
+        const { onSnapshot, doc } = window.firestoreUtils;
+        const tables = ['students', 'attendance', 'exams', 'scores', 'expenses', 'handouts', 'studentHandouts', 'materials', 'quizzes', 'rewards', 'payments', 'waQueue', 'groups', 'cycles', 'absenceSessions', 'dailyTreasuryArchives', 'staff', 'shifts', 'settings', 'gradesList'];
+
+        tables.forEach(table => {
+            const docRef = doc(window.firebaseDB, "appData", table);
+            onSnapshot(docRef, async (snap) => {
+                if (snap.exists()) {
+                    const cloudData = snap.data();
+                    const localTimestamp = parseInt(localStorage.getItem(`sync_ts_${table}`)) || 0;
+                    
+                    if (cloudData.timestamp > localTimestamp) {
+                        console.log(`☁️ Cloud update received for ${table}`);
+                        isSyncingFromCloud = true;
+                        
+                        if (table === 'settings') {
+                            db._settings = cloudData;
+                            localStorage.setItem('edu_master_settings', JSON.stringify(db._settings));
+                        } else if (table === 'gradesList') {
+                            gradesList = cloudData.data || [];
+                            localStorage.setItem('edu_grades_list', JSON.stringify(gradesList));
+                        } else {
+                            db[table] = cloudData.data || [];
+                            await StorageEngine.save(table, db[table]);
+                        }
+                        
+                        localStorage.setItem(`sync_ts_${table}`, cloudData.timestamp);
+                        
+                        // Intelligent UI Refresh based on table
+                        if (typeof syncUIWithContext === 'function') syncUIWithContext();
+                        if (typeof updateDashboardStats === 'function') updateDashboardStats();
+                        
+                        if (table === 'students' && typeof renderStudents === 'function') renderStudents();
+                        if (table === 'groups' && typeof renderGroups === 'function') renderGroups();
+                        if ((table === 'payments' || table === 'expenses' || table === 'settings') && typeof renderFinances === 'function') renderFinances();
+                        if ((table === 'exams' || table === 'scores') && typeof renderExams === 'function') renderExams();
+                        if (table === 'shifts' && typeof renderShifts === 'function') renderShifts();
+                        if (table === 'attendance' && typeof renderPortalAttendance === 'function') renderPortalAttendance();
+                        
+                        if (table === 'gradesList' && typeof renderGradesList === 'function') renderGradesList();
+                        
+                        isSyncingFromCloud = false;
+                    }
+                }
+            });
+        });
     }
 }
 
@@ -403,6 +458,9 @@ const db = {
 
         if (typeof renderStudents === 'function') renderStudents();
         if (typeof syncUIWithContext === 'function') syncUIWithContext();
+
+        // Start real-time sync
+        setupRealtimeFirebaseSync();
     },
 
     async save(modifiedTable = null) {
@@ -726,6 +784,7 @@ if (!localStorage.getItem('edu_grades_list') && window.edu_initial_data) {
 
 function saveGradesList() {
     localStorage.setItem('edu_grades_list', JSON.stringify(gradesList));
+    syncWithFirebase('gradesList', gradesList);
 }
 
 // --- Grade Management ---
@@ -5046,7 +5105,7 @@ function printDailyTreasuryReport() {
         <body>
             <div class="header">
                 <h1>تقرير تحصيل الخزنة اليومي</h1>
-                <p>الأمين لغة عربية - أ/ أمين الغازي</p>
+                <p>CHEMISTRY CLUB - أ/ محمد مصطفى</p>
                 <p style="font-weight: 700;">${todayStrAr}</p>
             </div>
             
@@ -5134,7 +5193,7 @@ function printSessionAttendance() {
                 </tbody>
             </table>
             <footer style="margin-top: 50px; text-align: center; font-size: 0.8rem; color: #666;">
-                تم استخراج التقرير بواسطة الأمين في اللغة العربية - ${new Date().toLocaleString('ar-EG')}
+                تم استخراج التقرير بواسطة CHEMISTRY CLUB - ${new Date().toLocaleString('ar-EG')}
             </footer>
         </body>
         </html>
@@ -5212,7 +5271,7 @@ function printArchivedSession(filter = 'all') {
             </div>
 
             <footer style="margin-top: 50px; text-align: center; font-size: 0.8rem; color: #999; border-top: 1px solid #eee; padding-top: 10px;">
-                الأمين في اللغة العربية - أرشيف الجلسات الرقمي | استُخرج بتاريخ: ${new Date().toLocaleString('ar-EG')}
+                CHEMISTRY CLUB - أرشيف الجلسات الرقمي | استُخرج بتاريخ: ${new Date().toLocaleString('ar-EG')}
             </footer>
         </body>
         </html>
@@ -5751,7 +5810,7 @@ function sendWhatsApp(studentId, target) {
     const s = db.students.find(x => x.id === studentId);
     if (!s) return;
     const atts = db.attendance.filter(a => a.studentId === studentId);
-    let msg = `*🏷️ تقرير المتابعة - الأمين*\nالطالب: ${s.name}\nحضر: ${atts.length} حصة\nنتمنى لكم دوام التفوق.`;
+    let msg = `*🏷️ تقرير المتابعة - CHEMISTRY CLUB*\nالطالب: ${s.name}\nحضر: ${atts.length} حصة\nنتمنى لكم دوام التفوق.`;
     const phone = target === 'student' ? s.phone : s.parentPhone;
     window.open(`https://wa.me/2${phone}?text=${encodeURIComponent(msg)}`, '_blank');
 }
@@ -6256,7 +6315,7 @@ function generatePrintableIDCards(students, mode = 'normal') {
 
             html += '<div class="page">' +
                 '<div class="card">' +
-                '<div class="header-text">الأمين في اللغة العربية</div>' +
+                '<div class="header-text">CHEMISTRY CLUB</div>' +
                 '<div style="font-size: ' + (tFont * 0.7) + 'px; color: #333; margin-bottom: 3px;">' + gradeName + '</div>' +
                 '<div class="student-name">' + s.name + '</div>' +
                 '<div class="info-row">المجموعة: ' + (groupObj ? groupObj.name : '---') + ' | الكود: ' + s.qrCode + '</div>' +
@@ -6475,7 +6534,7 @@ function printAttendanceSheets() {
     <body>
         <div class="sheet-header">
             <h1>كشوف حضور وغياب الطلاب</h1>
-            <p>الأمين لغة عربية - أ/ أمين الغازي</p>
+            <p>CHEMISTRY CLUB - أ/ محمد مصطفى</p>
             <p>السنة الدراسية: ${gradeName} | تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')}</p>
         </div>
     `;
@@ -6562,8 +6621,8 @@ function printStudentsData() {
     </head>
     <body onload="window.print()">
         <div class="header">
-            <h1>سجل بيانات الطلاب التفصيلي</h1>
-            <p>الأمين في اللغة العربية - أ/ أمين الغازي</p>
+            <h1>سجل بيانات الطلاب - CHEMISTRY CLUB</h1>
+            <p>أ/ محمد مصطفى</p>
             <p>المرحلة: ${gradeBadge} | إجمالي الطلاب: ${students.length}</p>
         </div>
         <table>
